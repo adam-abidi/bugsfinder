@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ product }} report &mdash; {{ result.target_url }}</title>
+<style>
+{% include "_design.css.jinja" %}
+
+/* --- report shell --------------------------------------------------------------- */
+body.report { padding-bottom:60px; }
+.masthead { border-bottom:1px solid var(--line); background:var(--surface); padding:26px 0 22px; }
+.brandrow { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+.brandrow .brandmark { display:flex; align-items:center; gap:9px; font-weight:700;
+  font-size:var(--fs-md); color:var(--ink); }
+.brandrow .brandmark svg { width:24px; height:24px; }
+.brandrow .divider { width:1px; height:18px; background:var(--line-2); }
+.masthead h1 { font-size:1.95rem; overflow-wrap:anywhere; }
+.lede { color:var(--muted); margin:8px 0 0; max-width:78ch; }
+.meta { display:flex; gap:26px; flex-wrap:wrap; margin:16px 0 0; font-size:var(--fs-sm); }
+.meta div { display:flex; flex-direction:column; gap:1px; }
+.meta dt { font-size:var(--fs-xs); font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--faint); }
+.meta dd { margin:0; color:var(--ink-2); font-weight:550; overflow-wrap:anywhere; }
+.anchors { position:sticky; top:0; z-index:4; background:rgba(255,255,255,.92);
+  backdrop-filter:blur(6px); border-bottom:1px solid var(--line); margin-bottom:22px; }
+.anchors .wrap { display:flex; gap:4px; overflow-x:auto; padding-block:8px; }
+.anchors a { font-size:var(--fs-sm); font-weight:600; color:var(--ink-2); padding:6px 12px;
+  border-radius:var(--radius-pill); white-space:nowrap; }
+.anchors a:hover { background:var(--surface-2); text-decoration:none; }
+section.card > header h2 { font-size:1.12rem; }
+section.card h3 { margin:22px 0 8px; }
+section.card .body > h3:first-child, section.card > .body > h3:first-child { margin-top:0; }
+.hint { font-size:var(--fs-xs); color:var(--muted); margin:2px 0 14px; }
+
+/* --- category bars -------------------------------------------------------------- */
+.dist { display:grid; grid-template-columns:minmax(120px,180px) minmax(0,1fr) 44px; gap:12px;
+  align-items:center; font-size:var(--fs-sm); margin:7px 0; }
+.dist .track { height:9px; border-radius:var(--radius-pill); background:var(--line); overflow:hidden; }
+.dist .fill { height:100%; background:var(--brand); border-radius:inherit; }
+.dist .n { text-align:right; font-variant-numeric:tabular-nums; font-weight:650; }
+
+/* --- findings ------------------------------------------------------------------- */
+.pagegroup { margin:0 0 26px; }
+.pagegroup > h3 { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap;
+  padding-bottom:8px; border-bottom:1px solid var(--line); margin:0 0 14px;
+  font-size:var(--fs-md); overflow-wrap:anywhere; }
+.pagegroup > h3 .count { color:var(--muted); font-weight:500; font-size:var(--fs-xs);
+  margin-left:auto; }
+.finding { border:1px solid var(--line); border-left:4px solid var(--minor);
+  border-radius:var(--radius); padding:16px 18px; margin:0 0 14px; background:var(--surface); }
+.finding.Critical { border-left-color:var(--critical); }
+.finding.Major { border-left-color:var(--major); }
+.finding.Minor { border-left-color:var(--minor); }
+.finding.Cosmetic { border-left-color:var(--cosmetic); }
+.finding > h4 { margin:0 0 8px; font-size:var(--fs-lg); font-weight:650; }
+.headline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px; }
+.qa { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  margin:12px 0 0; }
+.qa > div { border:1px solid var(--line); border-left:3px solid var(--ok);
+  border-radius:var(--radius-sm); background:var(--surface-2); padding:9px 12px;
+  font-size:var(--fs-sm); }
+.qa .actual { border-left-color:var(--major); }
+.qa .fix { border-left-color:var(--brand); }
+.qa b { display:block; font-size:var(--fs-xs); font-weight:700; letter-spacing:.05em;
+  text-transform:uppercase; color:var(--faint); margin-bottom:3px; }
+.repro { margin:12px 0 0; }
+.repro > b { font-size:var(--fs-xs); font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+  color:var(--faint); }
+ol.steps { margin:6px 0 0; padding-left:22px; font-size:var(--fs-sm); }
+ol.steps li { margin:3px 0; }
+dl.where { margin:14px 0 0; font-size:var(--fs-sm); display:grid; gap:4px; }
+dl.where > dt { font-size:var(--fs-xs); font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+  color:var(--faint); }
+dl.where > dd { margin:0 0 6px; color:var(--ink-2); }
+figure { margin:14px 0 0; }
+figure img { max-width:100%; display:block; border:1px solid var(--line); border-radius:var(--radius-sm); }
+/* the capture is evidence, not wallpaper: a readable thumbnail that opens full size */
+.finding figure img { max-height:420px; }
+.finding figure a:hover img { border-color:var(--brand-line); }
+figcaption { font-size:var(--fs-xs); color:var(--muted); margin-top:5px; }
+.gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; }
+.gallery figure { margin:0; }
+.gallery img { width:100%; border-radius:var(--radius-sm); }
+details { margin-top:12px; font-size:var(--fs-sm); }
+summary { cursor:pointer; color:var(--muted); font-size:var(--fs-xs); font-weight:700;
+  letter-spacing:.05em; text-transform:uppercase; }
+details table.data { margin-top:8px; }
+.review { margin-top:14px; padding:10px 13px; background:var(--minor-soft);
+  border:1px dashed var(--minor-line); border-radius:var(--radius-sm); font-size:var(--fs-sm);
+  color:#5c4404; }
+.review b { color:#3f2e02; }
+.callout { margin-top:18px; }
+footer.legal { font-size:var(--fs-sm); color:var(--muted); margin-top:26px; max-width:88ch; }
+@media (max-width:640px) {
+  .masthead h1 { font-size:1.4rem; }
+  .meta { gap:16px; }
+  .dist { grid-template-columns:1fr auto; }
+  .dist .track { display:none; }
+}
+@media print {
+  body.report { background:#fff; font-size:12px; padding-bottom:0; }
+  .anchors, .filters, .no-print { display:none !important; }
+  .masthead { padding:0 0 12px; }
+  section.card { box-shadow:none; }
+  /* only a finding is small enough to keep whole; a card that refuses to split
+     would jump to a fresh page and leave a gap behind it */
+  .finding, .stat, .dist { break-inside:avoid; }
+  .pagegroup > h3, section.card h3 { break-after:avoid; }
+  .finding[hidden], .pagegroup[hidden] { display:block !important; }  /* a filter is a screen nicety, not an edit */
+  a { color:var(--ink); text-decoration:none; }
+  .ring, .pill, .stat, .qa > div, .review, .dist .fill {
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  figure img, .finding figure img { max-height:58mm; }
+  /* the eight-column pages table is the widest thing in a report: on paper it
+     has to lose padding before it loses a column */
+  table.data { font-size:10.5px; }
+  table.data th, table.data td { padding:6px 8px; }
+}
+</style>
+</head>
+<body class="report">
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="brandrow">
+      <span class="brandmark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5" fill="#e9efff"/>
+          <path d="M15.4 15.4 21 21"/>
+          <path d="M8 10.6h5M10.5 7.9v5.4" stroke="#2c5ce0"/>
+        </svg>
+        <span>{{ product }}</span>
+      </span>
+      <span class="divider" aria-hidden="true"></span>
+      <span class="tag">Website QA report</span>
+      <span class="tag mono">{{ result.scan_id }}</span>
+    </div>
+    <h1>{{ result.target_url }}</h1>
+    <p class="lede">{{ summary.findings }} finding{{ 's' if summary.findings != 1 else '' }} across
+      {{ summary.pages }} page{{ 's' if summary.pages != 1 else '' }}, from
+      {{ result.pages|length }} page&nbsp;&times;&nbsp;profile capture{{ 's' if result.pages|length != 1 else '' }}.</p>
+    <dl class="meta">
+      <div><dt>Started</dt><dd>{{ result.started_at|localdate }}</dd></div>
+      <div><dt>Duration</dt><dd>{{ result.duration_seconds|round(0)|int }} s</dd></div>
+      <div><dt>Devices</dt><dd>{{ result.devices|join(', ') }}</dd></div>
+      <div><dt>Browsers</dt><dd>{{ result.browsers|map('browserlabel')|join(', ') }}</dd></div>
+      <div><dt>Polite mode</dt><dd>{{ 'on' if polite else 'off' }}</dd></div>
+    </dl>
+  </div>
+</header>
+
+<nav class="anchors no-print" aria-label="Sections">
+  <div class="wrap">
+    <a href="#summary">Executive summary</a>
+    <a href="#findings">Findings by page</a>
+    <a href="#gallery">Screenshots</a>
+    <a href="#pages-tested">Pages tested</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<section class="card" id="summary">
+  <header><h2>Executive summary</h2></header>
+  <div class="body">
+    <div class="scoreread">
+      <div class="ring {{ summary.grade }}" style="--pct:{{ result.score|round(0)|int }}">
+        <span class="v">{{ result.score }}</span>
+        <span class="u">grade {{ summary.grade }}</span>
+      </div>
+      <div class="grid cols-auto">
+        {% for severity in severities %}
+        <div class="stat{% if severity == 'Critical' and summary.by_severity[severity] %} hot{% endif %}">
+          <span class="k">{{ severity }}</span>
+          <span class="v">{{ summary.by_severity[severity] }}</span>
+          <span class="s">finding{{ 's' if summary.by_severity[severity] != 1 else '' }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="hint">Score of 100 minus the severity-weighted cost of
+      {{ summary.distinct_defects }} distinct defect{{ 's' if summary.distinct_defects != 1 else '' }}
+      ({{ summary.findings }} findings after cross-page de-duplication). A defect that shows up on
+      several pages or screens is counted once.</p>
+
+    <h3>Findings by category</h3>
+    {% set total = summary.findings or 1 %}
+    {% for category, count in summary.by_category|dictsort(false, 'value')|reverse %}
+      {% if count %}
+      <div class="dist">
+        <div>{{ category }}</div>
+        <div class="track"><div class="fill" style="width: {{ (100 * count / total)|round(1) }}%"></div></div>
+        <div class="n">{{ count }}</div>
+      </div>
+      {% endif %}
+    {% endfor %}
+
+    <h3>Score arithmetic</h3>
+    <div class="table-wrap">
+      <table class="data stack-sm">
+        <thead><tr><th>Severity</th><th class="num">Distinct defects</th><th class="num">Points each</th>
+          <th class="num">Full price up to</th><th class="num">Cost</th></tr></thead>
+        <tbody>
+        {% for severity in severities %}
+          {% set row = summary.breakdown[severity] %}
+          <tr><td data-label="Severity"><span class="pill {{ severity }}">{{ severity }}</span></td>
+            <td class="num" data-label="Distinct defects">{{ row.defects }}</td>
+            <td class="num" data-label="Points each">{{ row.deduction_each }}</td>
+            <td class="num" data-label="Full price up to">{{ row.full_price_cap }}</td>
+            <td class="num" data-label="Cost">{{ row.cost }}</td></tr>
+        {% endfor %}
+        <tr><th>Total penalty</th><td></td><td></td><td></td><td class="num" data-label="Cost">{{ summary.penalty }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What a human should look at first</h3>
+    <div class="table-wrap">
+      <table class="data stack-sm">
+        <thead><tr><th>Finding</th><th>Severity</th><th>Page</th></tr></thead>
+        <tbody>
+        {% for worst in summary.worst %}
+          <tr><td class="primary" data-label="Finding">{{ worst.title }}</td>
+            <td data-label="Severity"><span class="pill {{ worst.severity }}">{{ worst.severity }}</span></td>
+            <td class="muted" data-label="Page">{{ worst.page|shorturl }}</td></tr>
+        {% else %}
+          <tr><td colspan="3" class="muted" data-label="">Nothing reported.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="review callout">
+      <b>Bug or usability problem?</b> Every finding below carries the scanner's best guess and a
+      <code>needs-review</code> label. {{ summary.needs_review }} item{{ 's' if summary.needs_review != 1 else '' }}
+      still need a human decision: a <i>bug</i> means the site does something wrong, a
+      <i>usability problem</i> means it works but is awkward for visitors. Re-classify them in the
+      {{ product }} web UI (<code>bughunter ui</code>, then <b>Label</b> on this scan) or edit
+      <code>review_label</code> in the JSON export.
+    </div>
+  </div>
+</section>
+
+<section class="card" id="findings">
+  <header><h2>Findings grouped by page</h2>
+    <div class="right filters no-print" role="group" aria-label="Filter by severity">
+      <button type="button" class="toggle" data-severity="all" aria-pressed="true">
+        All <span class="meta">{{ summary.findings }}</span></button>
+      {% for severity in severities %}
+      <button type="button" class="toggle" data-severity="{{ severity }}" aria-pressed="false">
+        {{ severity }} <span class="meta">{{ summary.by_severity[severity] }}</span></button>
+      {% endfor %}
+    </div>
+  </header>
+  <div class="body" id="finding-list">
+    {% for url, items in grouped.items() %}
+    <div class="pagegroup">
+      <h3><span>{{ url }}</span>
+        <span class="count">{{ items|length }} finding{{ 's' if items|length != 1 else '' }}</span></h3>
+      {% for finding in items %}
+      <article class="finding {{ finding.severity.value }}" data-severity="{{ finding.severity.value }}">
+        <div class="headline">
+          <span class="pill {{ finding.severity.value }}">{{ finding.severity.value }}</span>
+          <span class="tag">{{ finding.category.value }}</span>
+          <span class="tag mono">{{ finding.id }}</span>
+          <span class="tag">{{ finding.check }}</span>
+        </div>
+        <h4>{{ finding.title }}</h4>
+        <div class="repro">
+          <b>Steps to reproduce</b>
+          <ol class="steps">{% for step in finding.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+        </div>
+        <div class="qa">
+          <div><b>Expected result</b>{{ finding.expected }}</div>
+          <div class="actual"><b>Actual result</b>{{ finding.actual }}</div>
+          {% if finding.suggested_fix %}
+          <div class="fix"><b>Suggested fix</b>{{ finding.suggested_fix }}</div>
+          {% endif %}
+        </div>
+        <dl class="where">
+          <dt>Seen on</dt>
+          <dd>{{ finding.scope['browsers']|map('browserlabel')|join(', ') }} &middot;
+            {{ finding.scope['devices']|join(' + ') }} profile{{ 's' if finding.scope['devices']|length > 1 else ''}}
+            {%- if finding.url_count > 1 %} &middot; {{ finding.url_count }} pages{% endif %}</dd>
+          {% if finding.elements %}
+          <dt>Element{{ 's' if finding.elements|length > 1 else '' }}</dt>
+          <dd>{% for element in finding.elements[:6] %}<code>{{ element }}</code> {% endfor %}</dd>
+          {% endif %}
+          {% if finding.occurrences|length > 1 %}
+          <dt>Pages affected</dt>
+          <dd>{% for page in finding.occurrences[:8] %}<code>{{ page|shorturl }}</code> {% endfor %}</dd>
+          {% endif %}
+        </dl>
+        {% set tb = tb_fields[finding.id] %}
+        <dl class="where">
+          <dt>Testbirds form</dt>
+          <dd><b>Bug Category:</b> {{ tb.category }}
+            <span class="muted">&mdash; {{ tb.category_reason }}</span></dd>
+          <dd><b>Occurrence:</b> {{ tb.occurrence }}
+            <span class="muted">&mdash; {{ tb.occurrence_reason }}</span></dd>
+          <dd><b>Severity:</b> {{ tb.severity }}
+            <span class="muted">&mdash; {{ tb.severity_reason }}</span></dd>
+        </dl>
+        {% if finding.screenshot %}
+        <figure>
+          <a href="{{ finding.screenshot|relpath(result.output_dir) }}">
+            <img src="{{ finding.screenshot|relpath(result.output_dir) }}"
+              alt="Annotated screenshot for {{ finding.id }}">
+          </a>
+          <figcaption>
+            {%- set on_window = finding.evidence.get('capture') == 'live browser window' -%}
+            {%- if finding.annotations|length -%}
+              {{ finding.annotations|length }} area{{ 's' if finding.annotations|length != 1 else '' }}
+              highlighted
+            {%- else -%}
+              No box could be drawn
+            {%- endif -%}
+            {%- if on_window %} on the live browser window, tab strip and address bar included.
+            {%- else %} on the page render, which covers the whole page and so has no address bar.
+            {%- endif %}
+            Open it for the full size.</figcaption>
+        </figure>
+        {% endif %}
+        <div class="review"><b>Bug or usability problem?</b>
+          Scanner guess: {{ finding.category.value }} &middot; status:
+          <b>{{ finding.review_label }}</b></div>
+        {% if finding.evidence %}
+        <details><summary>Technical evidence</summary>
+          <div class="table-wrap"><table class="data"><tbody>
+          {% for key, value in finding.evidence|dictsort %}
+            <tr><th>{{ key }}</th><td>{{ value|clip }}</td></tr>
+          {% endfor %}
+          </tbody></table></div>
+        </details>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty"><b>No findings.</b> Nothing was reported for this crawl - that is not a
+      guarantee of quality, only that these checks found nothing.</div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card" id="gallery">
+  <header><h2>Screenshot gallery</h2></header>
+  <div class="body">
+    {% for device, shots in gallery.items() %}
+    <h3>{{ device }} ({{ device_widths.get(device, '?') }}px)</h3>
+    <div class="gallery">
+      {% for shot in shots %}
+      <figure>
+        <a href="{{ shot|relpath(result.output_dir) }}">
+          <img src="{{ shot|relpath(result.output_dir) }}" alt="{{ device }} capture of {{ shot.name }}" loading="lazy">
+        </a>
+        <figcaption>{{ shot.name }} &middot;
+          {%- if '-window' in shot.stem %} live browser window, address bar visible
+          {%- else %} page render{% endif %}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">No screenshots were captured.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card" id="pages-tested">
+  <header><h2>Pages tested</h2></header>
+  <div class="table-wrap">
+    <table class="data stack-sm">
+      <thead><tr><th>URL</th><th>Profile</th><th class="num">Status</th><th class="num">Load (s)</th>
+        <th class="num">LCP (ms)</th><th class="num">Requests</th><th class="num">Weight</th>
+        <th class="num">Findings</th></tr></thead>
+      <tbody>
+      {% for page in result.pages %}
+        <tr>
+          <td data-label="URL">{{ page.url|shorturl }}</td>
+          <td data-label="Profile">{{ page.device }}/{{ page.browser|browserlabel }}</td>
+          <td class="num" data-label="Status">{{ page.status if page.status is not none else '-' }}</td>
+          <td class="num" data-label="Load">{{ (page.load_ms / 1000)|round(2) }}</td>
+          <td class="num" data-label="LCP">{{ page.lcp_ms|round(0)|int if page.lcp_ms else '-' }}</td>
+          <td class="num" data-label="Requests">{{ page.requests }}</td>
+          <td class="num" data-label="Weight">{{ page.transferred_bytes|filesizeformat }}</td>
+          <td class="num" data-label="Findings">{{ per_page.get((page.url, page.device, page.browser), 0) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if result.skipped_urls or result.errors %}
+  <div class="body">
+    {% if result.skipped_urls %}
+    <h3>Not visited</h3>
+    <p>{% for url in result.skipped_urls %}<code>{{ url|shorturl }}</code> {% endfor %}</p>
+    {% endif %}
+    {% if result.errors %}
+    <h3>Scanner notes</h3>
+    <ul>{% for note in result.errors %}<li>{{ note }}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<footer class="legal">
+  Generated by {{ product }} on {{ generated_at|localdate }}. Automated scanning finds candidates, not
+  certainties: read each finding before acting on it. Only scan sites you own or are authorised to test.
+</footer>
+</div>
+
+<script>
+/* Screen-only nicety: the severity toggles narrow the list; printing always shows everything. */
+document.addEventListener('DOMContentLoaded', function () {
+  var list = document.getElementById('finding-list');
+  if (!list) { return; }
+  var cards = Array.prototype.slice.call(list.querySelectorAll('.finding'));
+  var groups = Array.prototype.slice.call(list.querySelectorAll('.pagegroup'));
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.toggle[data-severity]'));
+
+  function apply(name) {
+    cards.forEach(function (card) {
+      card.hidden = name !== 'all' && card.getAttribute('data-severity') !== name;
+    });
+    groups.forEach(function (group) {
+      var any = group.querySelectorAll('.finding:not([hidden])').length;
+      group.hidden = any === 0;
+    });
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed', button.getAttribute('data-severity') === name ? 'true' : 'false');
+    });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      apply(button.getAttribute('data-severity'));
+    });
+  });
+});
+</script>
+</body>
+</html>

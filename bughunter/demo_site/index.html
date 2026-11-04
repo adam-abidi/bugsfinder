@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Acme Gadgets</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav class="main-nav">
+    <a href="/index.html">Home</a>
+    <a href="/about.html">About us</a>
+    <a href="/pricing.html">Pricing</a>
+    <a href="/contact.html">Contact</a>
+    <a href="/blog">Blog</a>
+    <a href="/careers">Careers</a>
+  </nav>
+
+  <header class="hero">
+    <h1>Gadgets that work</h1>
+    <p class="lede">We sell small electronic gadgets for makers. Please please allow 2 days for delivery.</p>
+    <img src="/hero.png" width="600" height="150">
+    <img src="/missing-product.png" alt="Missing product photo">
+  </header>
+
+  <main id="main">
+    <h4>Popular this week</h4>
+
+    <section class="product-row">
+      <div class="card">
+        <h2>Sensor Kit</h2>
+        <p>An excellent starter kit. Colour matching is avaliable for every model.</p>
+        <a href="#" class="btn">Apply coupon</a>
+        <a href="/pricing.html" class="btn">Click here</a>
+      </div>
+      <div class="card">
+        <h2>Data Logger</h2>
+        <p>Records temperature every second. Our recomendation for field work.</p>
+        <button class="btn" onclick="void(0)">Do nothing button</button>
+        <a href="/missing-page.html">Buy spare part</a>
+      </div>
+    </section>
+
+    <div class="overflow-block">
+      This paragraph lives inside a fixed 2200px block that ignores the viewport width completely.
+    </div>
+
+    <div class="overlap-holder">
+      <div class="overlap-a">Invoice number</div>
+      <div class="overlap-b">Total due today</div>
+    </div>
+
+    <div class="clip-box">
+      <p>This sentence is far too long for its container and the ending is simply not visible to anybody reading the page.</p>
+    </div>
+
+    <ul class="feature-list">
+      <li>Free shipping over 50 EUR</li>
+      <li></li>
+      <li>Two year warranty</li>
+      <li> </li>
+    </ul>
+
+    <div class="tabs">
+      <div role="tablist" aria-label="Product details">
+        <button role="tab" aria-selected="true" aria-controls="panel-specs" class="tab">Specs</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-shipping" class="tab">Shipping</button>
+      </div>
+      <div id="panel-specs" role="tabpanel" class="panel">Weight 120 g, USB-C powered, IP54 rated.</div>
+      <div id="panel-shipping" role="tabpanel" class="panel">Dispatched within 48 hours from our warehouse.</div>
+    </div>
+
+    <div class="chooser">
+      <label for="size">Size</label>
+      <select id="size" aria-controls="size-output" data-dependent="size-output">
+        <option value="s">Small</option>
+        <option value="m">Medium</option>
+        <option value="l">Large</option>
+      </select>
+      <div id="size-output">Choose a size to see the price</div>
+    </div>
+
+    <h2>Delivery information</h2>
+    <p class="quiet">Delivery is free for orders above 50 EUR, otherwise a flat 4.90 EUR applies.</p>
+    <a href="https://example.com/" target="_blank" class="external">Our supplier</a>
+    <a href="https://demo.bughunter.local/returns.html" class="external">Returns policy</a>
+    <a href="/loop" class="external">Rewards terms</a>
+    <a href="/chain1" class="external">Warranty document</a>
+    <a href="/boom" class="external">Stock check</a>
+  </main>
+
+  <footer>
+    <p>Acme Gadgets Ltd. All rights reserved.</p>
+  </footer>
+  <script src="/app.js"></script>
+  <script src="/does-not-exist.js"></script>
+</body>
+</html>

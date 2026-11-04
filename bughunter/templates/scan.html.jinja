@@ -1,0 +1,123 @@
+{% extends "base.html.jinja" %}
+{% block title %}{{ product }} - scan {{ scan_id }}{% endblock %}
+{% block body %}
+<div class="pagehead">
+  <div class="eyebrow">Scan <code>{{ scan_id }}</code></div>
+  <h1>{{ job.url if job else result.target_url }}</h1>
+  {% if job %}
+  <p>{% if job.status == 'queued' %}
+      Waiting for a worker&hellip;
+    {% elif job.status == 'running' %}
+      Crawling, capturing and checking the site. This page refreshes every couple of seconds.
+    {% elif job.status == 'done' %}
+      Finished - the findings below are deduplicated across pages and profiles.
+    {% else %}
+      The scan stopped before it could report.
+    {% endif %}</p>
+  {% endif %}
+</div>
+
+{% if job %}
+<section class="card">
+  <header>
+    <h2>Progress</h2>
+    <div class="right">
+      <span class="pill {{ job.status }}">{{ job.status }}</span>
+      <span class="muted small">{{ job.done }}/{{ job.total }} page captures</span>
+    </div>
+  </header>
+  <div class="body">
+    {% set pct = (100 * job.done / (job.total or 1))|round(1) %}
+    <div class="bar" role="progressbar" aria-label="Scan progress" aria-valuenow="{{ pct }}"
+         aria-valuemin="0" aria-valuemax="100"><i style="width:{{ pct }}%"></i></div>
+    {% if job.note %}<p class="muted small" style="margin-top:10px;">{{ job.note }}</p>{% endif %}
+    {% if job.error %}
+    <div class="notice bad" style="margin-top:14px;">{{ job.error }}</div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if result %}
+<section class="card">
+  <header>
+    <h2>Result</h2>
+    <div class="right">
+      <span class="pill {{ grade(result.score) }}">grade {{ grade(result.score) }}</span>
+      <a class="btn small" href="/report/{{ scan_id }}">Open report</a>
+      <a class="btn ghost small" href="/testbirds/{{ scan_id }}">Testbirds drafts</a>
+      <a class="btn ghost small" href="/review/{{ scan_id }}">Label findings</a>
+    </div>
+  </header>
+  <div class="body">
+    <div class="scoreread">
+      <div class="ring {{ grade(result.score) }}" style="--pct:{{ result.score|round(0)|int }}">
+        <span class="v">{{ result.score }}</span>
+        <span class="u">of 100</span>
+      </div>
+      <div class="grid cols-auto">
+        {% set severities = result.counts_by('severity') %}
+        <div class="stat">
+          <span class="k">Findings</span>
+          <span class="v">{{ result.findings|length }}</span>
+          <span class="s">across {{ result.pages|length }} page captures</span>
+        </div>
+        <div class="stat{% if severities.get('Critical') %} hot{% endif %}">
+          <span class="k">Critical</span>
+          <span class="v">{{ severities.get('Critical', 0) }}</span>
+          <span class="s">breaks a page or a task</span>
+        </div>
+        <div class="stat">
+          <span class="k">Major</span>
+          <span class="v">{{ severities.get('Major', 0) }}</span>
+          <span class="s">works, but wrongly</span>
+        </div>
+        <div class="stat">
+          <span class="k">Pages crawled</span>
+          <span class="v">{{ result.crawled_urls|length }}</span>
+          <span class="s">{{ result.devices|join(', ') }} &middot;
+            {{ result.browsers|map('browserlabel')|join(', ') }}</span>
+        </div>
+      </div>
+    </div>
+    {% if result.errors %}
+    <div class="notice warn">{{ result.errors|length }} scanner note{{ 's' if result.errors|length != 1 else '' }}
+      &mdash; see the report for what could not be measured.</div>
+    {% endif %}
+    <p class="muted small">Every finding is the scanner's best guess. Use
+      <a href="/review/{{ scan_id }}">Label findings</a> to mark each one as a bug, a usability
+      problem, or not a problem.</p>
+  </div>
+</section>
+
+{% if result.findings %}
+<section class="card">
+  <header><h2>Worst first</h2>
+    <div class="right"><span class="muted small">top {{ [result.findings|length, 8]|min }}</span></div>
+  </header>
+  <div class="table-wrap">
+    <table class="data stack-sm">
+      <thead><tr><th>Finding</th><th>Severity</th><th>Category</th><th>Page</th></tr></thead>
+      <tbody>
+      {% for finding in result.sorted_findings()[:8] %}
+      <tr>
+        <td data-label="Finding"><span class="primary">{{ finding.title }}</span>
+          <div class="sub">{{ finding.actual[:140] }}</div></td>
+        <td data-label="Severity"><span class="pill {{ finding.severity.value }}">{{ finding.severity.value }}</span></td>
+        <td data-label="Category">{{ finding.category.value }}</td>
+        <td class="muted small" data-label="Page">{{ finding.page_url }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<div class="empty"><b>No findings.</b> Either the site is clean or the scan did not get far enough
+  to tell.</div>
+{% endif %}
+{% elif not job %}
+<div class="empty"><b>Nothing stored for this scan yet.</b>
+  It may still be running, or it was written to another history database.</div>
+{% endif %}
+{% endblock %}

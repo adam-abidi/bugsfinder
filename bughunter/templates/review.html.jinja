@@ -1,0 +1,104 @@
+{% extends "base.html.jinja" %}
+{% block title %}{{ product }} - review {{ result.scan_id }}{% endblock %}
+{% block body %}
+{% if saved %}<div class="notice">Review labels saved to the history database.</div>{% endif %}
+
+<div class="pagehead">
+  <div class="eyebrow">Review <code>{{ result.scan_id }}</code></div>
+  <h1>Bug or usability problem?</h1>
+  <p>The scanner can only guess. Mark each item as a real <b>bug</b>, a <b>usability problem</b>,
+    or <b>not a problem</b> - the decision is stored with the scan and travels with the JSON export.</p>
+</div>
+
+<div class="chipset" style="margin-bottom:18px;">
+  {% for label, count in counts.items() %}
+  <button type="button" class="toggle" data-filter="{{ label }}" aria-pressed="false">
+    {{ label }} <span class="meta">{{ count }}</span>
+  </button>
+  {% endfor %}
+  <button type="button" class="toggle" data-filter="all" aria-pressed="true">
+    All <span class="meta">{{ result.findings|length }}</span>
+  </button>
+</div>
+
+<form method="post" action="/review/{{ result.scan_id }}" id="review-form">
+  <section class="card">
+    <header><h2>Findings</h2>
+      <div class="right"><span class="muted small" id="shown"></span></div>
+    </header>
+    <div class="table-wrap">
+      <table class="data stack-sm">
+        <thead><tr><th>Finding</th><th>Severity</th><th>Scanner guess</th><th>Page</th>
+          <th>Bug or usability problem?</th></tr></thead>
+        <tbody>
+        {% for finding in result.findings|sort(attribute='id') %}
+        <tr data-label="{{ finding.review_label }}">
+          <td data-label="Finding">
+            <span class="primary">{{ finding.title }}</span>
+            <div class="sub"><code>{{ finding.id }}</code> {{ finding.actual[:160] }}</div>
+          </td>
+          <td data-label="Severity"><span class="pill {{ finding.severity.value }}">{{ finding.severity.value }}</span></td>
+          <td data-label="Guess">{{ finding.category.value }}</td>
+          <td class="muted small" data-label="Page">{{ finding.page_url }}</td>
+          <td class="label-cell" data-label="Label">
+            <select name="{{ finding.id }}" aria-label="Label for {{ finding.id }}"
+                    data-initial="{{ finding.review_label }}">
+              {% for label in labels %}
+              <option value="{{ label }}"
+                {% if finding.review_label == label %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="savebar">
+      <span class="muted small" id="changed">Nothing changed yet.</span>
+      <button class="btn" type="submit" name="submit" value="Save">Save labels</button>
+    </div>
+  </section>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#review-form tbody tr'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.toggle'));
+  var shown = document.getElementById('shown');
+  var changed = document.getElementById('changed');
+  var keep = 'all';
+
+  function apply() {
+    var visible = 0;
+    rows.forEach(function (row) {
+      var hit = keep === 'all' || row.getAttribute('data-label') === keep;
+      row.hidden = !hit;
+      if (hit) { visible += 1; }
+    });
+    shown.textContent = 'Showing ' + visible + ' of ' + rows.length + '.';
+    chips.forEach(function (chip) {
+      chip.setAttribute('aria-pressed', chip.getAttribute('data-filter') === keep ? 'true' : 'false');
+    });
+  }
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () { keep = chip.getAttribute('data-filter'); apply(); });
+  });
+
+  function countChanges() {
+    var n = 0;
+    rows.forEach(function (row) {
+      var box = row.querySelector('select');
+      if (box && box.value !== box.getAttribute('data-initial')) { n += 1; }
+    });
+    changed.textContent = n === 0
+      ? 'Nothing changed yet.'
+      : n + ' label' + (n === 1 ? '' : 's') + ' changed - remember to save.';
+  }
+  document.getElementById('review-form').addEventListener('change', countChanges);
+  apply();
+});
+</script>
+{% endblock %}

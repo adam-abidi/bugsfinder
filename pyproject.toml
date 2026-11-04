@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bughunter"
+version = "0.1.0"
+description = "Website QA scanner that reports bugs and usability problems the way a crowd-testing platform does."
+readme = "README.md"
+requires-python = ">=3.11"
+keywords = ["qa", "testing", "accessibility", "playwright", "website", "report"]
+dependencies = [
+    "playwright>=1.40",
+    "typer>=0.9",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "jinja2>=3.1",
+    "httpx>=0.26",
+    "pillow>=10.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+bughunter = "bughunter.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["bughunter*"]
+
+[tool.setuptools.package-data]
+bughunter = [
+    "templates/*.jinja",
+    "assets/*.js",
+    "demo_site/*.html",
+    "demo_site/*.css",
+    "demo_site/*.js",
+    "demo_site/*.png",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "e2e: launches a real Chromium against the bundled demo site",
+]

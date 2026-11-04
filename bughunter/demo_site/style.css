@@ -1,0 +1,88 @@
+/* BugsFinder demo site - deliberately contains layout, contrast and responsive defects. */
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #222;
+  background: #fff;
+}
+
+.main-nav {
+  display: flex;
+  gap: 18px;
+  padding: 14px 24px;
+  background: #111827;
+}
+.main-nav a { color: #fff; text-decoration: none; }
+
+.hero { padding: 24px; }
+.hero img { display: block; margin-top: 12px; }
+
+.quiet { color: #b9b9b9; }
+
+.card p { color: #c2c2c2; font-size: 15px; }
+
+.btn {
+  display: inline-block;
+  padding: 8px 14px;
+  margin: 6px 6px 0 0;
+  background: #2563eb;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:focus { outline: none; }
+
+.product-row { display: flex; gap: 24px; padding: 0 24px; }
+.card { width: 340px; border: 1px solid #e5e7eb; padding: 16px; }
+
+.overflow-block {
+  width: 2200px;
+  padding: 12px;
+  background: #f3f4f6;
+  margin: 24px 0;
+}
+
+.overlap-holder { position: relative; height: 80px; margin: 0 24px 24px; }
+.overlap-a {
+  position: absolute;
+  top: 8px;
+  left: 20px;
+  width: 260px;
+  background: #fff;
+  border: 1px solid #ddd;
+  padding: 6px;
+}
+.overlap-b {
+  position: absolute;
+  top: 18px;
+  left: 60px;
+  width: 260px;
+  background: #eee;
+  border: 1px solid #ccc;
+  padding: 6px;
+}
+
+.clip-box {
+  width: 180px;
+  height: 42px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  margin: 0 24px 24px;
+}
+
+.feature-list { margin: 0 24px 24px 48px; }
+
+.tabs { margin: 0 24px 24px; }
+.tab { padding: 8px 12px; background: #e5e7eb; border: 0; cursor: pointer; }
+.panel { padding: 12px; background: #f9fafb; margin-top: 8px; }
+
+.chooser { margin: 0 24px 48px; }
+#size-output { margin-top: 8px; padding: 8px; background: #f3f4f6; }
+
+footer { padding: 24px; background: #f3f4f6; margin-top: 32px; }
+
+@media (max-width: 900px) {
+  .main-nav { display: none; }
+  .product-row { flex-direction: column; }
+}

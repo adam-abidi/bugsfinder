@@ -1,0 +1,364 @@
+{% extends "base.html.jinja" %}
+{% block title %}{{ product }} - {{ draft.finding_id }}{% endblock %}
+{% block body %}
+{% if saved %}<div class="notice">Saved to the history database. Nothing was sent to Testbirds.</div>{% endif %}
+
+<div class="pagehead">
+  <div class="eyebrow">Testbirds form view <code>{{ draft.finding_id }}</code></div>
+  <h1>{{ draft.title }}</h1>
+  <p>Field by field, in the order the form asks for them. Edit anything, copy each field into
+    Testbirds yourself &mdash; <b>{{ product }} never logs in and never submits a report</b>.</p>
+</div>
+
+{% if not draft.ready %}
+<div class="notice warn">
+  <div><b>{{ draft.blockers|length }} item{{ 's' if draft.blockers|length != 1 else '' }} before this is ready</b>
+    <ul class="formlist">
+      {% for blocker in draft.blockers %}<li>{{ blocker }}</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% else %}
+<div class="notice"><div><b>Ready to submit.</b> Every required field is filled and confirmed.</div></div>
+{% endif %}
+
+<form method="post" action="/testbirds/{{ result.scan_id }}/{{ draft.finding_id }}" id="tb-form">
+
+  <section class="card">
+    <header><h2>1. Bug Title</h2>
+      <div class="right"><span class="pill {{ 'done' if draft.title_valid else 'failed' }}"
+        id="title-state">{{ 'format ok' if draft.title_valid else 'check the format' }}</span></div>
+    </header>
+    <div class="body">
+      <div class="fieldline">
+        <div class="grow field">
+          <label class="label" for="area">Area</label>
+          <input type="text" id="area" name="area" value="{{ draft.area }}">
+          <div class="help">Where on the site it happened. 3-60 characters.</div>
+        </div>
+        <div class="grow field">
+          <label class="label" for="description">Description</label>
+          <input type="text" id="description" name="description" value="{{ draft.description }}">
+          <div class="help">What went wrong. 5-120 characters.</div>
+        </div>
+      </div>
+      <div class="fieldline">
+        <div class="grow field" style="margin-bottom:0;">
+          <span class="label">Bug Title</span>
+          <input type="text" id="title" value="{{ draft.title }}" readonly>
+          <div class="help" id="title-help">{{ draft.title_warning or "'Area - Description' is the format the form wants." }}</div>
+        </div>
+        <button type="button" class="btn ghost small copy" data-copy="title">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <header><h2>2. Bug Category</h2></header>
+    <div class="body">
+      <div class="fieldline">
+        <div class="grow field" style="margin-bottom:0;">
+          <label class="label" for="category">Category</label>
+          <select id="category" name="category">
+            {% for value in categories %}
+            <option value="{{ value }}" {% if draft.category == value %}selected{% endif %}>{{ value }}</option>
+            {% endfor %}
+          </select>
+          <div class="help">{{ draft.category_reason }}
+            {% if draft.category != draft.category_suggested %}
+            (scanner suggested {{ draft.category_suggested }}){% endif %}</div>
+        </div>
+        <button type="button" class="btn ghost small copy" data-copy="category">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <header><h2>3. Occurrence</h2>
+      <div class="right"><span class="muted small">{{ draft.occurrence_text }}</span></div>
+    </header>
+    <div class="body">
+      <div class="fieldline">
+        <div class="grow field" style="margin-bottom:0;">
+          <label class="label" for="occurrence">How often does it happen?</label>
+          <select id="occurrence" name="occurrence">
+            <option value="" {% if draft.occurrence not in occurrences %}selected{% endif %}></option>
+            {% for value in occurrences %}
+            <option value="{{ value }}" {% if draft.occurrence == value %}selected{% endif %}>{{ value }}</option>
+            {% endfor %}
+          </select>
+          <div class="help">{{ draft.occurrence_note }}
+            Run <code>bughunter testbirds occurrence {{ result.scan_id }} {{ draft.finding_id }}</code>
+            to reproduce it five times in a browser and fill this from the result.</div>
+        </div>
+        <button type="button" class="btn ghost small copy" data-copy="occurrence">Copy</button>
+      </div>
+      <p class="muted small">The form counts 1 of 5 runs as Once, 2-4 as Sometimes and 5 as Always.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <header><h2>4. Severity</h2></header>
+    <div class="body">
+      <div class="fieldline">
+        <div class="grow field" style="margin-bottom:0;">
+          <label class="label" for="severity">Severity</label>
+          <select id="severity" name="severity">
+            {% for value in severities %}
+            <option value="{{ value }}" {% if draft.severity == value %}selected{% endif %}>{{ value }}</option>
+            {% endfor %}
+          </select>
+          <div class="help">{{ draft.severity_reason }}</div>
+        </div>
+        <button type="button" class="btn ghost small copy" data-copy="severity">Copy</button>
+      </div>
+      <div class="row">
+        <label class="switch"><input type="checkbox" name="workaround_exists"
+          {% if draft.workaround_exists %}checked{% endif %}>
+          <span class="t"><b>A workaround exists</b>if the visitor can still finish, the severity drops</span>
+        </label>
+        <label class="switch"><input type="checkbox" name="blocks_main_task"
+          {% if draft.blocks_main_task %}checked{% endif %}>
+          <span class="t"><b>It blocks the main task</b>buy, checkout, login or contact cannot be completed</span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <header><h2>5. Quick check</h2></header>
+    <div class="body">
+      <fieldset>
+        <legend>Bug or usability problem?</legend>
+        <div class="chipset">
+          {% for label in labels %}
+          <label class="chip">
+            <input type="radio" name="kind" value="{{ label }}"
+                   {% if draft.kind == label %}checked{% endif %}>
+            <span>{{ label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="help">A usability problem works but is awkward: it goes in the usability
+          notes, never in the bug form.</div>
+      </fieldset>
+      {% if draft.duplicates %}
+      <div class="notice bad">
+        <div><b>{{ draft.duplicates|length }} possible duplicate{{ 's' if draft.duplicates|length != 1 else '' }}</b>
+          <ul class="formlist">
+            {% for match in draft.duplicates %}
+            <li>{{ match.percent }}% similar to "{{ match.known.title }}"
+              {% if match.known.page %}<code>{{ match.known.page }}</code>{% endif %}</li>
+            {% endfor %}
+          </ul>
+          <label class="switch" style="margin-top:10px;">
+            <input type="checkbox" name="duplicate_acknowledged"
+                   {% if draft.duplicate_acknowledged %}checked{% endif %}>
+            <span class="t"><b>I checked these and this is still a new bug</b>
+              the draft stays blocked until you tick this</span>
+          </label>
+        </div>
+      </div>
+      {% else %}
+      <p class="muted small">No duplicate above 70%: import the other testers' CSV with
+        <code>bughunter testbirds export {{ result.scan_id }} --known-bugs bugs.csv</code>.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <header><h2>6. Confirmation checkboxes</h2>
+      <div class="right"><span class="muted small">none of them are ticked for you</span></div>
+    </header>
+    <div class="body">
+      <div class="grid cols-2">
+        {% for key, label in confirmations %}
+        <label class="switch">
+          <input type="checkbox" name="{{ key }}" {% if draft.confirmations.get(key) %}checked{% endif %}>
+          <span class="t"><b>{{ label }}</b></span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <header><h2>7. Steps that led to the Bug</h2>
+      <div class="right"><span class="muted small">one action per line, action word first</span></div>
+    </header>
+    <div class="body">
+      <div class="fieldline">
+        <div class="grow field" style="margin-bottom:0;">
+          <label class="label" for="steps">Steps</label>
+          <textarea id="steps" name="steps" rows="{{ [draft.steps|length + 1, 4]|max }}">{{ draft.steps|join('\n') }}</textarea>
+          {% if draft.step_warnings %}
+          <div class="help">{{ draft.step_warnings|join(' ') }}</div>
+          {% endif %}
+        </div>
+        <button type="button" class="btn ghost small copy" data-copy="steps">Copy</button>
+      </div>
+      <ol class="formlist" id="steps-preview">
+        {% for step in draft.steps %}<li>{{ step }}</li>{% endfor %}
+      </ol>
+    </div>
+  </section>
+
+  <section class="card">
+    <header><h2>8. Expected and Actual Result</h2></header>
+    <div class="body">
+      <div class="fieldline">
+        <div class="grow field" style="margin-bottom:0;">
+          <label class="label" for="expected">Expected Result</label>
+          <textarea id="expected" name="expected" rows="3">{{ draft.expected }}</textarea>
+        </div>
+        <button type="button" class="btn ghost small copy" data-copy="expected">Copy</button>
+      </div>
+      <hr>
+      <div class="fieldline">
+        <div class="grow field" style="margin-bottom:0;">
+          <label class="label" for="actual">Actual Result</label>
+          <textarea id="actual" name="actual" rows="3">{{ draft.actual }}</textarea>
+          <div class="help">Facts only - what the page did, not what you think of it.</div>
+        </div>
+        <button type="button" class="btn ghost small copy" data-copy="actual">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <header><h2>9. Screenshots</h2>
+      <div class="right"><span class="muted small">{{ draft.screenshots|length }} of 10</span></div>
+    </header>
+    <div class="body">
+      <div class="rules">
+        {% for rule in rules %}<span>{{ rule }}</span>{% endfor %}
+      </div>
+      <div class="fieldline" style="margin-top:14px;">
+        <div class="grow field" style="margin-bottom:0;">
+          <label class="label" for="screenshots">Files, one per line</label>
+          <textarea id="screenshots" name="screenshots" rows="{{ [draft.screenshots|length + 1, 3]|max }}">{{ draft.screenshots|join('\n') }}</textarea>
+          <div class="help">Paths are relative to <code>testbirds/bug_{{ draft.finding_id }}/</code>.
+            Format: jpeg, jpg, png or gif.</div>
+        </div>
+        <button type="button" class="btn ghost small copy" data-copy="screenshots">Copy</button>
+      </div>
+      {% for warning in draft.screenshot_warnings %}
+      <p class="muted small">warning: {{ warning }}</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <header><h2>10. Screencast</h2></header>
+    <div class="body">
+      <div class="grid cols-2">
+        <label class="switch">
+          <input type="checkbox" name="screencast_needed" {% if draft.screencast_needed %}checked{% endif %}>
+          <span class="t"><b>Screencast needed</b>
+            required for crashes, malfunctions, broken links, unresponsive pages and loading issues</span>
+        </label>
+        <div class="field" style="margin:0;">
+          <span class="label">Why</span>
+          <p class="muted small" style="margin:4px 0 0;">{{ draft.screencast_reason or 'no reason recorded' }}</p>
+        </div>
+      </div>
+      <hr>
+      <div class="fieldline">
+        <div class="grow field" style="margin-bottom:0;">
+          <label class="label" for="screencast">File</label>
+          <input type="text" id="screencast" name="screencast" value="{{ draft.screencast }}">
+          <div class="help">
+            {% if draft.screencast_warning %}<b>Not uploadable yet:</b> {{ draft.screencast_warning }}
+            {% else %}Accepted: {{ video_formats|join(', ') }} - not swf, and avoid webm.{% endif %}
+          </div>
+        </div>
+        <button type="button" class="btn ghost small copy" data-copy="screencast">Copy</button>
+      </div>
+      <p class="muted small">Record it with
+        <code>bughunter testbirds screencast {{ result.scan_id }} {{ draft.finding_id }}</code>.
+        The recorder only re-does what polite mode allowed: no form is filled, nothing is bought,
+        no account is touched.</p>
+    </div>
+  </section>
+
+  <div class="savebar">
+    <span class="muted small">
+      {% if draft.ready %}Ready to submit.
+      {% else %}{{ draft.blockers|length }} item{{ 's' if draft.blockers|length != 1 else '' }} still open.
+      {% endif %}
+      Certainty {{ '%.2f'|format(draft.certainty) }} - {{ draft.certainty_reason }}
+    </span>
+    <a class="btn ghost" href="/testbirds/{{ result.scan_id }}">Back to the list</a>
+    <button class="btn" type="submit" name="submit" value="Save">Save draft</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var TITLE = /^.{3,60} - .{5,120}$/;
+  var area = document.getElementById('area');
+  var description = document.getElementById('description');
+  var title = document.getElementById('title');
+  var state = document.getElementById('title-state');
+  var help = document.getElementById('title-help');
+
+  function recompute() {
+    var parts = [area.value.trim(), description.value.trim()];
+    var value = parts[0] + ' - ' + parts[1];
+    title.value = value;
+    var ok = TITLE.test(value);
+    state.textContent = ok ? 'format ok' : 'check the format';
+    state.className = 'pill ' + (ok ? 'done' : 'failed');
+    help.textContent = ok
+      ? "'Area - Description' is the format the form wants."
+      : 'Area 3-60 characters, description 5-120, separated by " - ".';
+  }
+  [area, description].forEach(function (input) { input.addEventListener('input', recompute); });
+
+  var steps = document.getElementById('steps');
+  var preview = document.getElementById('steps-preview');
+  if (steps && preview) {
+    steps.addEventListener('input', function () {
+      preview.innerHTML = '';
+      steps.value.split('\n').forEach(function (line) {
+        var text = line.trim();
+        if (!text) { return; }
+        var item = document.createElement('li');
+        item.textContent = text;
+        preview.appendChild(item);
+      });
+    });
+  }
+
+  function restore(button) { button.textContent = 'Copy'; button.classList.remove('done'); }
+  function flash(button) {
+    button.textContent = 'Copied';
+    button.classList.add('done');
+    window.setTimeout(function () { restore(button); }, 1600);
+  }
+  function legacy(text, button) {
+    var holder = document.createElement('textarea');
+    holder.value = text;
+    holder.style.position = 'fixed';
+    holder.style.opacity = '0';
+    document.body.appendChild(holder);
+    holder.select();
+    try { document.execCommand('copy'); flash(button); } catch (error) { restore(button); }
+    document.body.removeChild(holder);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('button.copy'), function (button) {
+    button.addEventListener('click', function () {
+      var target = document.getElementById(button.getAttribute('data-copy'));
+      if (!target) { return; }
+      var text = 'value' in target ? target.value : target.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { flash(button); },
+                                                 function () { legacy(text, button); });
+      } else { legacy(text, button); }
+    });
+  });
+});
+</script>
+{% endblock %}

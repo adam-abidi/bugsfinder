@@ -1,0 +1,110 @@
+{% extends "base.html.jinja" %}
+{% block title %}{{ product }} - Testbirds drafts {{ result.scan_id }}{% endblock %}
+{% block body %}
+{% if saved %}<div class="notice">Draft saved to the history database.</div>{% endif %}
+{% if written %}<div class="notice">Files written under <code>{{ result.output_dir }}</code> in
+  <code>testbirds/</code>.</div>{% endif %}
+
+<div class="pagehead">
+  <div class="eyebrow">Testbirds drafts <code>{{ result.scan_id }}</code></div>
+  <h1>Review before submitting</h1>
+  <p>Each row is one finding dressed as the Testbirds bug-report form. Open a draft to edit
+    every field, then copy them into the form by hand &mdash;
+    <b>this tool never logs in and never submits anything to Testbirds</b>.</p>
+</div>
+
+<div class="chipset" style="margin-bottom:18px;">
+  <span class="pill {{ 'done' if ready else 'queued' }}">{{ ready }} ready</span>
+  <span class="toggle" aria-pressed="false">{{ buckets['bug']|length }} labelled bug{{ 's' if buckets['bug']|length != 1 else '' }}</span>
+  <span class="toggle" aria-pressed="false">{{ buckets['needs-review']|length }} not labelled yet</span>
+  <span class="toggle" aria-pressed="false">{{ buckets['usability']|length }} usability note{{ 's' if buckets['usability']|length != 1 else '' }}</span>
+  <span class="toggle" aria-pressed="false">up to {{ limit }} recommended</span>
+</div>
+
+<section class="card">
+  <header>
+    <h2>Bug drafts</h2>
+    <div class="right">
+      <span class="muted small">{{ drafts|length }} finding{{ 's' if drafts|length != 1 else '' }}</span>
+      <form method="post" action="/testbirds/{{ result.scan_id }}/export">
+        <button class="btn ghost small" type="submit">Write the files</button>
+      </form>
+      <a class="btn small" href="/review/{{ result.scan_id }}">Label findings</a>
+    </div>
+  </header>
+  <div class="table-wrap">
+    <table class="data stack-sm">
+      <thead><tr><th>Draft</th><th>Bug title</th><th>Category / severity / occurrence</th>
+        <th>Media</th><th>Ready</th></tr></thead>
+      <tbody>
+      {% for draft in drafts if draft.kind != 'usability' %}
+      <tr>
+        <td data-label="Draft">
+          <span class="primary"><code>{{ draft.finding_id }}</code></span>
+          <div class="sub">{{ draft.kind }}
+            {% if draft.recommended %} &middot; recommended{% endif %}
+            {% if draft.duplicates %} &middot; {{ draft.worst_duplicate_percent }}% duplicate{% endif %}</div>
+        </td>
+        <td data-label="Title">
+          <a class="primary" href="/testbirds/{{ result.scan_id }}/{{ draft.finding_id }}">{{ draft.title }}</a>
+          <div class="sub">{{ draft.page_url }}</div>
+          {% if draft.title_warning %}<div class="sub">{{ draft.title_warning }}</div>{% endif %}
+        </td>
+        <td data-label="Fields">
+          <div class="sub" style="margin-top:0;">
+            {{ draft.category or '-' }} &middot; {{ draft.severity or '-' }} &middot;
+            {{ draft.occurrence or '-' }}
+          </div>
+          <div class="sub">{{ draft.occurrence_text }}</div>
+        </td>
+        <td data-label="Media">
+          <div class="sub" style="margin-top:0;">{{ draft.screenshots|length }}/10 shots</div>
+          <div class="sub">screencast: {% if draft.screencast %}recorded{% elif draft.screencast_needed %}needed{% else %}not needed{% endif %}</div>
+        </td>
+        <td data-label="Ready">
+          {% if draft.ready %}
+          <span class="pill done">Ready</span>
+          {% else %}
+          <span class="pill failed">{{ draft.blockers|length }} open</span>
+          <div class="sub">{{ draft.blockers[0] }}</div>
+          {% endif %}
+          <div class="sub"><a href="/testbirds/{{ result.scan_id }}/{{ draft.finding_id }}">Open form</a></div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted small">Nothing to draft yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if buckets['usability'] %}
+<section class="card">
+  <header><h2>Usability notes &mdash; not bugs</h2>
+    <div class="right"><span class="muted small">do not put these in the bug form</span></div>
+  </header>
+  <div class="table-wrap">
+    <table class="data stack-sm">
+      <thead><tr><th>Note</th><th>Page</th><th>What a visitor has to do</th><th>Would be better</th></tr></thead>
+      <tbody>
+      {% for draft in buckets['usability'] %}
+      <tr>
+        <td data-label="Note"><span class="primary">{{ draft.title }}</span>
+          <div class="sub"><a href="/testbirds/{{ result.scan_id }}/{{ draft.finding_id }}">edit</a></div></td>
+        <td class="muted small" data-label="Page">{{ draft.page_url }}</td>
+        <td data-label="Today">{{ draft.actual }}</td>
+        <td data-label="Better">{{ draft.expected }}
+          {% if draft.suggested_fix %}<div class="sub">{{ draft.suggested_fix }}</div>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<p class="muted small">Re-runs are yours to trigger:
+  <code>bughunter testbirds occurrence {{ result.scan_id }} &lt;id&gt;</code> measures field 3,
+  <code>captures</code> retakes field 9 and <code>screencast</code> records field 10.</p>
+{% endblock %}

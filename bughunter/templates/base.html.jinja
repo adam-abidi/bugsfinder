@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ product }}{% endblock %}</title>
+{% if refresh %}<meta http-equiv="refresh" content="2">{% endif %}
+<style>
+{% include "_design.css.jinja" %}
+
+/* --- app shell (UI only) -------------------------------------------------------- */
+.skip { position:absolute; left:-9999px; top:0; background:var(--surface); padding:10px 14px; z-index:9; }
+.skip:focus { left:8px; top:8px; }
+.shell { min-height:100vh; display:flex; flex-direction:column; }
+.topbar { background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+.topbar .wrap { display:flex; align-items:center; gap:18px; height:60px; }
+.brandmark { display:flex; align-items:center; gap:10px; color:var(--ink); font-weight:700;
+  font-size:var(--fs-md); }
+.brandmark:hover { text-decoration:none; color:var(--ink); }
+.brandmark svg { width:26px; height:26px; flex:none; }
+.brandmark .tag { font-size:var(--fs-xs); font-weight:600; color:var(--muted);
+  border-left:1px solid var(--line-2); padding-left:10px; }
+.nav { display:flex; gap:4px; margin-left:auto; }
+.nav a { color:var(--ink-2); font-size:var(--fs-sm); font-weight:550; padding:7px 12px;
+  border-radius:var(--radius-pill); }
+.nav a:hover { background:var(--surface-2); text-decoration:none; }
+.nav a[aria-current=page] { background:var(--brand-soft); color:var(--brand-ink); }
+main { flex:1; padding:26px 0 56px; }
+.pagehead { margin-bottom:18px; }
+.pagehead .eyebrow { font-size:var(--fs-xs); font-weight:700; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--faint); margin-bottom:6px; }
+.pagehead .eyebrow code { text-transform:none; letter-spacing:0; }
+.pagehead p { color:var(--muted); margin:6px 0 0; max-width:66ch; }
+footer.foot { border-top:1px solid var(--line); background:var(--surface); }
+footer.foot .wrap { padding-block:16px; display:flex; gap:14px; flex-wrap:wrap; align-items:center;
+  color:var(--muted); font-size:var(--fs-xs); }
+footer.foot .legal { margin-left:auto; }
+
+/* --- app-only pieces ------------------------------------------------------------ */
+.switch { display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line);
+  background:var(--surface-2); border-radius:var(--radius-sm); padding:12px 14px; }
+.switch input { margin-top:3px; accent-color:var(--brand); flex:none; }
+.switch .t { font-size:var(--fs-sm); }
+.switch .t b { display:block; color:var(--ink); }
+.switch .t ul { margin:6px 0 0; padding-left:18px; color:var(--muted); font-size:var(--fs-xs); }
+.jobrow { display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+  padding:12px 0; border-bottom:1px solid var(--line); }
+.jobrow:last-child { border-bottom:0; }
+.jobrow .bar { flex:1 1 140px; min-width:120px; }
+.jobrow .who { flex:1 1 220px; min-width:0; }
+.jobrow .who a { display:block; font-weight:600; overflow-wrap:anywhere; }
+.jobrow .who .sub { color:var(--muted); font-size:var(--fs-xs); margin-top:2px; }
+
+/* option rows: a labelled checkbox with the check's one-line explanation */
+.optiongrid { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(285px,1fr)); }
+.option { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line);
+  background:var(--surface); border-radius:var(--radius-sm); padding:9px 12px; cursor:pointer; }
+.option:hover { background:var(--surface-2); }
+.option input { margin-top:2px; accent-color:var(--brand); flex:none; }
+.option b { display:block; font-size:var(--fs-sm); font-weight:600; }
+.option em { display:block; font-style:normal; color:var(--muted); font-size:var(--fs-xs);
+  margin-top:2px; }
+.submit { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:4px; }
+.submit .muted { font-size:var(--fs-xs); }
+/* testbirds form view: a field and the button that copies its value */
+textarea { width:100%; min-height:76px; padding:10px 12px; font:inherit; font-size:var(--fs-sm);
+  color:var(--ink); background:var(--surface); border:1px solid var(--line-2);
+  border-radius:var(--radius-sm); resize:vertical; }
+textarea:focus { border-color:var(--brand); box-shadow:0 0 0 3px var(--brand-soft); outline:none; }
+.fieldline { display:flex; gap:10px; align-items:flex-start; }
+.fieldline > .grow { flex:1; min-width:0; }
+.fieldline .copy { flex:none; min-width:76px; justify-content:center; margin-top:25px; }
+.fieldline .copy.done { border-color:var(--ok-line); background:var(--ok-soft); color:var(--ok); }
+.formlist { margin:6px 0 0; padding-left:18px; font-size:var(--fs-xs); color:var(--muted); }
+.rules { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.rules span { border:1px solid var(--line); background:var(--surface-2); border-radius:var(--radius-pill);
+  padding:3px 10px; font-size:var(--fs-xs); color:var(--muted); }
+/* two short numbers should not stretch across a 1100px card */
+.row.narrow { max-width:440px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+/* the review screen's decision column needs room for "not-a-problem" */
+table.data td.label-cell { width:196px; }
+table.data td.label-cell select { width:100%; }
+@media (max-width:640px) {
+  .topbar .wrap { height:auto; padding-block:10px; flex-wrap:wrap; }
+  .brandmark .tag { display:none; }
+  main { padding-top:18px; }
+  /* the shared design layer turns .stack-sm tables into labelled lines; these two
+     only matter for the review screen */
+  table.stack-sm td.label-cell { width:auto; }
+  table.stack-sm .actions { padding-top:6px; }
+}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="shell">
+<header class="topbar">
+  <div class="wrap">
+    <a class="brandmark" href="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5" fill="#e9efff"/>
+        <path d="M15.4 15.4 21 21"/>
+        <path d="M8 10.6h5M10.5 7.9v5.4" stroke="#2c5ce0"/>
+      </svg>
+      <span>{{ product }}</span>
+      <span class="tag">{{ tagline|default('website QA scanner', true) }}</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/" {% if active == 'new' %}aria-current="page"{% endif %}>New scan</a>
+      <a href="/#history" {% if active == 'history' %}aria-current="page"{% endif %}>History</a>
+    </nav>
+  </div>
+</header>
+<main id="content"><div class="wrap">
+{% block body %}{% endblock %}
+</div></main>
+<footer class="foot"><div class="wrap">
+  <span>{{ product }} {{ version }}</span>
+  <span>history <code>{{ db_path }}</code></span>
+  <span class="legal">Only scan sites you own or are authorised to test.</span>
+</div></footer>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

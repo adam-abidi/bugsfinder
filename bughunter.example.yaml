@@ -1,0 +1,40 @@
+# Example BugsFinder profile. Copy to bughunter.yaml (it is picked up automatically)
+# or point at it with `bughunter scan --config this-file.yaml`.
+# `bughunter config init my.yaml` writes the same keys with plain defaults.
+
+url: https://shop.example          # required: the site to scan
+max_pages: 15                      # crawl budget, per device/browser profile
+max_depth: 2                       # link hops from the start page
+
+allowed_domains: []                # extra hosts to crawl; the start host is always allowed
+
+devices: [desktop, mobile]         # desktop 1920x1080, laptop 1366x768, tablet 768x1024, mobile 390x844
+browsers: [chromium]               # chromium, firefox, webkit (need `playwright install`)
+                                   # operagx drives your locally installed Opera GX instead
+
+# --- polite mode: on by default, and the reason this scanner is safe to point at a live site
+polite: true                       # master switch; `--impolite` turns the whole block off
+requests_per_second: 1.5           # polite mode caps this at 2
+respect_robots_txt: true           # disallowed URLs are skipped, never fetched
+submit_forms: false                # forms are inspected, never submitted
+allow_login: false                 # no credentials are ever used
+
+check: [links, console, layout, images, accessibility, content, interactive,
+        performance, seo, responsive]   # drop any of these to shorten a run
+
+headless: true                     # `--headful` shows the browser
+page_timeout_s: 25.0               # navigation timeout
+navigation_wait_ms: 1200           # settle time after load before the snapshot
+
+output_dir: reports                # one folder per scan: report.html, report.json, screenshots/
+db_path: bughunter.sqlite3         # scan history used by `history` and `diff`
+max_bugs_per_report: 3             # how many drafts `testbirds export` marks "Recommended to submit"
+
+# --- budgets: a finding is filed when a measurement crosses these
+image_max_bytes: 250000            # 250 KB per image
+page_weight_warn_mb: 4.0           # transferred bytes for the whole page
+load_time_warn_s: 3.0              # load event
+lcp_warn_ms: 2500                  # Largest Contentful Paint
+external_link_timeout_s: 10.0      # HEAD probe timeout for off-site links
+
+axe_path: null                     # set to a local axe-core file to avoid the bundled copy

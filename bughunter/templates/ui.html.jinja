@@ -1,0 +1,199 @@
+{% extends "base.html.jinja" %}
+{% block title %}{{ product }} - new scan{% endblock %}
+{% block body %}
+<div class="pagehead">
+  <div class="eyebrow">New scan</div>
+  <h1>Scan a website</h1>
+  <p>Crawl a site the way a real visitor opens it - on several screens and in several browsers -
+    and get a crowd-test report: findings with reproduction steps, screenshots and a suggested fix.</p>
+</div>
+
+<form class="card" id="scan-form" method="post" action="/scan">
+  <div class="body">
+    <div class="field">
+      <label class="label" for="url">Target URL</label>
+      <input id="url" name="url" type="text" placeholder="https://example.com" required
+             autocomplete="off" spellcheck="false" autocapitalize="off">
+      <div class="help">Only scan sites you own or are authorised to test.</div>
+    </div>
+
+    <div class="row narrow">
+      <div class="field">
+        <label class="label" for="max_pages">Max pages</label>
+        <input id="max_pages" name="max_pages" type="number" value="8" min="1" max="200">
+        <div class="help">How far the crawl goes. 5-10 is enough for a first pass.</div>
+      </div>
+      <div class="field">
+        <label class="label" for="max_depth">Max depth</label>
+        <input id="max_depth" name="max_depth" type="number" value="2" min="0" max="10">
+        <div class="help">Link hops from the start page. 0 scans the URL alone.</div>
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>Devices</legend>
+      <div class="chipset">
+        {% for device in devices %}
+        <label class="chip">
+          <input type="checkbox" name="devices" value="{{ device.name }}"
+            {% if device.name in ("desktop", "mobile") %}checked{% endif %}>
+          <span>{{ device.label }} <span class="meta">{{ device.size }}</span></span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Browsers</legend>
+      <div class="chipset">
+        {% for browser in browsers %}
+        <label class="chip">
+          <input type="checkbox" name="browsers" value="{{ browser.name }}"
+            {% if loop.first %}checked{% endif %}{% if not browser.available %} disabled{% endif %}>
+          <span>{{ browser.label }}
+            {% if not browser.available %}<span class="meta">not installed here</span>{% endif %}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="help">Chromium, Firefox and WebKit come from Playwright. Opera GX drives the
+        copy installed on this machine.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Checks</legend>
+      <div class="optiongrid">
+        {% for check in checks %}
+        <label class="option">
+          <input type="checkbox" name="checks" value="{{ check.name }}" checked>
+          <span><b>{{ check.name }}</b><em>{{ check.hint }}</em></span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <label class="switch">
+      <input type="checkbox" name="polite" value="true" checked>
+      <span class="t"><b>Polite mode</b>Stay inside what a site can take without noticing:
+        <ul>
+          <li>1-2 requests per second, and robots.txt is respected</li>
+          <li>forms are never submitted and no log-in is attempted</li>
+          <li>buy, checkout and delete controls are never clicked</li>
+          <li>off-site links are probed with HEAD requests only</li>
+        </ul>
+      </span>
+    </label>
+
+    <label class="switch">
+      <input type="checkbox" name="headful" value="true">
+      <span class="t"><b>Show the browser window</b>The scan runs in a window you can see, and each
+        page is photographed as it really appears - tab strip and address bar included. Slower, and
+        the window takes your screen while it runs.
+      </span>
+    </label>
+
+    <div class="submit">
+      <button class="btn" type="submit">Start scan</button>
+      <span class="muted" id="estimate">Estimated page captures.</span>
+    </div>
+  </div>
+</form>
+
+{% if jobs %}
+<section class="card">
+  <header><h2>Running now</h2>
+    <div class="right"><span class="tag">{{ jobs|length }} job{{ 's' if jobs|length != 1 else '' }}</span></div>
+  </header>
+  <div class="body tight">
+    {% for job in jobs %}
+    {% set pct = (100 * job.progress.done / (job.progress.total or 1))|round(1) %}
+    <div class="jobrow">
+      <div class="who">
+        <a href="/scans/{{ job.scan_id }}">{{ job.config.url }}</a>
+        <div class="sub"><code>{{ job.scan_id }}</code> &middot;
+          {{ job.progress.done }}/{{ job.progress.total }} captures</div>
+      </div>
+      <span class="pill {{ job.status }}">{{ job.status }}</span>
+      <div class="bar" role="progressbar" aria-label="Scan progress"
+           aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+        <i style="width:{{ pct }}%"></i>
+      </div>
+      <div class="actions">
+        {% if job.result %}
+        <a class="btn small" href="/report/{{ job.scan_id }}">Report</a>
+        <a class="btn ghost small" href="/review/{{ job.scan_id }}">Label</a>
+        {% elif job.error %}
+        <a class="btn ghost small" href="/scans/{{ job.scan_id }}">Error</a>
+        {% else %}
+        <a class="btn ghost small" href="/scans/{{ job.scan_id }}">Watch</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card" id="history">
+  <header><h2>Recent scans</h2>
+    <div class="right"><span class="muted small">stored in the history database</span></div>
+  </header>
+  {% if scans %}
+  <div class="table-wrap">
+    <table class="data stack-sm">
+      <thead><tr><th>Target</th><th class="num">Score</th><th class="num">Findings</th>
+        <th class="num">Pages</th><th class="num">Duration</th><th>Started</th><th></th></tr></thead>
+      <tbody>
+      {% for item in scans %}
+        <tr>
+          <td data-label="Target"><span class="primary">{{ item.target_url }}</span>
+            <div class="sub"><code>{{ item.scan_id }}</code></div></td>
+          <td class="num" data-label="Score">
+            {% if item.score is not none %}
+            <span class="pill {{ grade(item.score) }}">{{ item.score|round(0)|int }}/100</span>
+            {% else %}<span class="muted">-</span>{% endif %}
+          </td>
+          <td class="num" data-label="Findings">{{ item.finding_count }}</td>
+          <td class="num" data-label="Pages">{{ item.pages_crawled if item.pages_crawled is not none else '-' }}</td>
+          <td class="num" data-label="Duration">{{ '%.0f s'|format(item.duration_s) if item.duration_s is not none else '-' }}</td>
+          <td class="nowrap" data-label="Started">{{ item.started_at[:19] }}</td>
+          <td data-label=""><div class="actions">
+            <a class="btn small" href="/report/{{ item.scan_id }}">Report</a>
+            <a class="btn ghost small" href="/review/{{ item.scan_id }}">Label</a>
+            <a class="btn ghost small" href="/testbirds/{{ item.scan_id }}">Drafts</a>
+          </div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="body"><div class="empty">
+    <b>Nothing scanned yet.</b>
+    Try the bundled site that contains deliberate bugs:
+    <code>bughunter demo --scan</code>
+  </div></div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('scan-form');
+  var out = document.getElementById('estimate');
+  if (!form || !out) { return; }
+  function checked(name) {
+    return form.querySelectorAll('input[name="' + name + '"]:checked').length;
+  }
+  function update() {
+    var pages = parseInt(form.max_pages.value, 10) || 0;
+    var captures = pages * checked('devices') * checked('browsers');
+    out.textContent = captures > 0
+      ? 'About ' + captures + ' page capture' + (captures === 1 ? '' : 's') + ' in this run.'
+      : 'Pick at least one device and one browser.';
+  }
+  form.addEventListener('change', update);
+  update();
+});
+</script>
+{% endblock %}
